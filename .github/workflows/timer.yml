@@ -1,0 +1,28 @@
+name: Collection timer
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Backup restart only. The running loop hands over to itself before the 6-hour job limit.
+    - cron: '17 */5 * * *'
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: collection-timer
+  cancel-in-progress: false
+
+jobs:
+  timer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run timer loop
+        env:
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -u timer.py
+
