@@ -2,9 +2,23 @@ name: Collection timer
 
 on:
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'true: dry-run test (dispatch private collection twice with dry_run, then handover probe)'
+        type: boolean
+        required: false
+        default: false
+      handover_probe:
+        description: 'internal: test handover successor, logs and exits'
+        type: boolean
+        required: false
+        default: false
   schedule:
-    # Backup restart only. The running loop hands over to itself before the 6-hour job limit.
-    - cron: '17 */5 * * *'
+    # Start attempts before 08:30 JST and hourly backups during the window, on Sat/Sun/Mon/Tue JST.
+    # A run started outside a race-day session exits within seconds. UTC = JST - 9h.
+    - cron: '17 21,22 * * 5,6,0,1'   # 06:17, 07:17 JST
+    - cron: '2 23 * * 5,6,0,1'       # 08:02 JST
+    - cron: '17 0-7 * * 6,0,1,2'     # 09:17-16:17 JST hourly backup
 
 permissions:
   contents: read
@@ -20,9 +34,10 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - name: Run timer loop
+      - name: Run timer
         env:
           DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
+          TEST: ${{ inputs.test }}
+          HANDOVER_PROBE: ${{ inputs.handover_probe }}
         run: python3 -u timer.py
-
