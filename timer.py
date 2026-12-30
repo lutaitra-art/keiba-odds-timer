@@ -35,6 +35,7 @@ def log(m): print(f"{now():%Y-%m-%d %H:%M:%S} {m}", flush=True)
 def truthy(v): return str(v).lower() == 'true'
 
 def race_day(d):
+    if f'{d:%Y-%m-%d}' in ('2027-01-02', '2027-01-03'): return False
     return d.weekday() >= 5 or f'{d:%Y-%m-%d}' in SPECIAL
 
 def in_window(n):
